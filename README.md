@@ -1,6 +1,6 @@
-# 2027 planner
+# Planly
 
-An interactive planner for 2027 that runs in the browser.
+An interactive digital planner for 2027 that runs in the browser.
 
 - **Today:** week strip, schedule, to-dos, habits, water, mood and energy, focus timer, day note
 - **Planner:** day, week and month views, an inbox and a weekly reset

@@ -2,7 +2,7 @@
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const mix = (a, b, t) => { const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 
-const COLORS = { lavender: '#b79cf5', rose: '#f59ab8', gold: '#f2bd62', teal: '#74d6c6', sky: '#86c5f4', coral: '#f59076' };
+const COLORS = { lavender: '#8f6be0', rose: '#e4527f', gold: '#dd9a1c', teal: '#35a578', sky: '#3f8be0', coral: '#ee7a3b' };
 const FLOWERS = ['Daisy', 'Star', 'Poppy', 'Tulip'];
 
 document.getElementById('defs').innerHTML = Object.entries(COLORS).map(([n, c]) =>
@@ -126,10 +126,10 @@ const RUN = { head: [122, 40], neck: [114, 58], hip: [96, 106], e1: [134, 84], h
 function runnerArt(p) {
   const line = (...n) => 'M' + n.map(q => RUN[q].join(' ')).join('L'), len = 2 * Math.PI * 92;
   const limbs = [['neck', 'e2', 'h2'], ['hip', 'k2', 'f2', 't2'], ['neck', 'hip'], ['hip', 'k1', 'f1', 't1'], ['neck', 'e1', 'h1']], w = [8, 11, 17, 12, 8];
-  return `<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="none" stroke="#7fdccb" stroke-opacity=".2" stroke-width="5"/><circle cx="100" cy="100" r="92" fill="none" stroke="#7fdccb" stroke-width="5" stroke-linecap="round" stroke-dasharray="${Math.min(1, p) * len} ${len}" transform="rotate(-90 100 100)" ${p > 0 ? '' : 'opacity="0"'} style="transition:stroke-dasharray .6s"/>
-<g fill="none" stroke="#7fdccb" stroke-linecap="round"><path d="M22 84H56M16 106H48M30 126H60" stroke-opacity=".4" stroke-width="2"/><path d="M60 176H150" stroke-opacity=".25" stroke-width="3"/></g>
-<g fill="none" stroke-linecap="round" stroke-linejoin="round">${limbs.map((l, i) => `<path d="${line(...l)}" stroke="#7fdccb" stroke-opacity=".13" stroke-width="${w[i] + 9}"/>`).join('')}${limbs.map((l, i) => `<path d="${line(...l)}" stroke="${i < 2 ? '#2f7f8c' : 'url(#limb)'}" stroke-width="${w[i]}"/>`).join('')}<path d="M114 33Q92 26 80 40Q90 36 96 42Q104 44 114 46" fill="#ffd9a0" stroke="none"/></g>
-<circle cx="122" cy="40" r="11.5" fill="#c8fff4"/><path d="M111 40Q109 27 122 27Q132 27 134 36Q122 32 118 44Q113 46 111 40" fill="#ffd9a0"/>
+  return `<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="none" stroke="#ffc9d6" stroke-opacity=".2" stroke-width="5"/><circle cx="100" cy="100" r="92" fill="none" stroke="#ffc9d6" stroke-width="5" stroke-linecap="round" stroke-dasharray="${Math.min(1, p) * len} ${len}" transform="rotate(-90 100 100)" ${p > 0 ? '' : 'opacity="0"'} style="transition:stroke-dasharray .6s"/>
+<g fill="none" stroke="#ffc9d6" stroke-linecap="round"><path d="M22 84H56M16 106H48M30 126H60" stroke-opacity=".4" stroke-width="2"/><path d="M60 176H150" stroke-opacity=".25" stroke-width="3"/></g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">${limbs.map((l, i) => `<path d="${line(...l)}" stroke="#ffc9d6" stroke-opacity=".13" stroke-width="${w[i] + 9}"/>`).join('')}${limbs.map((l, i) => `<path d="${line(...l)}" stroke="${i < 2 ? '#d9869c' : '#fff1f4'}" stroke-width="${w[i]}"/>`).join('')}<path d="M114 33Q92 26 80 40Q90 36 96 42Q104 44 114 46" fill="#f3b75a" stroke="none"/></g>
+<circle cx="122" cy="40" r="11.5" fill="#ffe4d6"/><path d="M111 40Q109 27 122 27Q132 27 134 36Q122 32 118 44Q113 46 111 40" fill="#f3b75a"/>
 <path d="${limbs.map(l => line(...l)).join('')}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1"/>${Object.entries(RUN).filter(([n]) => n !== 'head').map(([, [x, y]]) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff" opacity=".22"/><circle cx="${x}" cy="${y}" r="2.1" fill="#fff"/>`).join('')}</svg>`;
 }
 
@@ -154,3 +154,32 @@ const coverArt = (col, seed) => { const c = COLORS[col] || COLORS.lavender, R = 
 
 const bookArt = `<svg viewBox="0 0 200 130" aria-hidden="true"><circle cx="100" cy="60" r="60" fill="url(#g-gold)"/><path d="M20 98Q60 84 100 102Q140 84 180 98V40Q140 26 100 44Q60 26 20 40Z" fill="#b79cf5"/><path d="M27 91Q62 78 100 96V44Q62 26 27 38Z" fill="#fdf3dc"/><path d="M173 91Q138 78 100 96V44Q138 26 173 38Z" fill="#f0dfbd"/><g stroke="#cbb28a" stroke-width="2" fill="none"><path d="M38 50Q64 44 90 56M38 61Q64 55 90 67M38 72Q64 66 90 78M162 50Q136 44 110 56M162 61Q136 55 110 67"/></g></svg>`;
 const calArt = `<svg viewBox="0 0 200 130" aria-hidden="true"><circle cx="100" cy="64" r="62" fill="url(#g-sky)"/><rect x="50" y="24" width="100" height="90" rx="12" fill="#fdf3f1"/><path d="M50 46V36Q50 24 62 24H138Q150 24 150 36V46Z" fill="#f59ab8"/><g stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M76 18V32M124 18V32"/></g>${[0, 1, 2].map(r => [0, 1, 2, 3, 4].map(c => `<rect x="${60 + c * 17}" y="${55 + r * 18}" width="12" height="12" rx="3.5" fill="${r === 1 && c === 2 ? '#b79cf5' : r * c % 3 === 1 ? '#f8c9d6' : '#eadfe6'}"/>`).join('')).join('')}</svg>`;
+
+/* stickers for the journal */
+const STICK = (() => {
+  const w = (b, s, v = '0 0 100 100') => `<svg viewBox="${v}" aria-hidden="true">${s}</svg>`, edge = 'stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"';
+  const petals = (n, d, f) => Array.from({ length: n }, (_, i) => `<path d="${d}" fill="${f}" ${edge} transform="rotate(${i * 360 / n} 50 50)"/>`).join('');
+  const star = (r, q) => 'M' + Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, l = i % 2 ? q : r; return (50 + l * Math.cos(a)).toFixed(1) + ' ' + (52 + l * Math.sin(a)).toFixed(1); }).join('L') + 'Z';
+  const tag = (t, f, c) => w(0, `<rect x="4" y="6" width="152" height="48" rx="24" fill="${f}" ${edge}/><text x="80" y="40" text-anchor="middle" font-family="Caveat,cursive" font-weight="700" font-size="31" fill="${c}">${t}</text>`, '0 0 160 60');
+  const strip = (f, g, d) => w(0, `<path d="M4 4L10 9 4 14 10 19 4 24 10 29 4 34H196L190 29 196 24 190 19 196 14 190 9 196 4Z" fill="${f}" opacity=".88"/>${Array.from({ length: 13 }, (_, i) => d(18 + i * 13.6)).join('')}`, '0 0 200 38');
+  return {
+    heart: w(0, `<path d="M50 86Q10 58 12 33A20 20 0 0 1 50 26A20 20 0 0 1 88 33Q90 58 50 86Z" fill="#c22a4d" ${edge}/><path d="M24 36Q26 26 35 26" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".6"/>`),
+    star: w(0, `<path d="${star(42, 19)}" fill="#f1b53a" ${edge}/>`),
+    flower: w(0, petals(6, 'M50 50Q32 30 50 8Q68 30 50 50', '#f08bab') + '<circle cx="50" cy="50" r="12" fill="#f7cf6b"/>'),
+    daisy: w(0, petals(10, 'M50 50Q41 28 50 10Q59 28 50 50', '#fdeef1').replaceAll('stroke="#fff"', 'stroke="#e9c3cd"').replaceAll('stroke-width="5"', 'stroke-width="2"') + '<circle cx="50" cy="50" r="11" fill="#eeb23c"/>'),
+    cherries: w(0, `<path d="M34 64Q40 30 66 14Q66 40 66 60" fill="none" stroke="#fff" stroke-width="10"/><circle cx="32" cy="70" r="18" fill="#b81d3f" ${edge}/><circle cx="67" cy="68" r="18" fill="#d5355b" ${edge}/><path d="M34 54Q40 30 66 14Q66 34 67 52" fill="none" stroke="#4f8a4c" stroke-width="4"/><path d="M66 14Q84 8 92 22Q76 30 66 14" fill="#6fae62"/><path d="M24 64q2-6 7-7M60 62q2-6 7-7" stroke="#fff" stroke-width="3.500" fill="none" stroke-linecap="round" opacity=".7"/>`),
+    bow: w(0, `<path d="M46 50L30 88L42 82L50 58L58 82L70 88L54 50Z" fill="#c93a5e" ${edge}/><path d="M50 46Q20 14 10 30Q4 48 14 60Q26 66 50 46Q80 14 90 30Q96 48 86 60Q74 66 50 46" fill="#e4527f" ${edge}/><rect x="41" y="37" width="18" height="19" rx="7" fill="#a8193d"/>`),
+    coffee: w(0, `<path d="M18 40H72V62A24 24 0 0 1 48 86H42A24 24 0 0 1 18 62Z" fill="#fff6ee" stroke="#8a5a3c" stroke-width="4"/><path d="M72 46Q90 44 88 58Q86 70 69 68" fill="none" stroke="#8a5a3c" stroke-width="5"/><path d="M20 42H70V50Q45 58 20 50Z" fill="#8a5a3c"/><path d="M34 30Q28 22 35 14M50 30Q44 22 51 14" stroke="#c9a48e" stroke-width="4" fill="none" stroke-linecap="round"/>`),
+    sun: w(0, Array.from({ length: 10 }, (_, i) => `<path d="M50 6V20" stroke="#f1b53a" stroke-width="7" stroke-linecap="round" transform="rotate(${i * 36} 50 50)"/>`).join('') + '<circle cx="50" cy="50" r="23" fill="#f7c95a"/><path d="M42 52q8 8 16 0M42 45h.1M58 45h.1" stroke="#8a5a1c" stroke-width="4" fill="none" stroke-linecap="round"/>'),
+    moon: w(0, `<path d="M66 82A36 36 0 1 1 58 14A29 29 0 0 0 66 82Z" fill="#8f7be0" ${edge}/><path d="M76 24l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#f1b53a"/>`),
+    cloud: w(0, `<path d="M26 74A17 17 0 0 1 24 40A24 24 0 0 1 70 36A19 19 0 0 1 76 74Z" fill="#cfe3f8" stroke="#8db8e6" stroke-width="3"/>`),
+    leaf: w(0, `<path d="M18 84Q10 26 84 14Q90 78 32 74" fill="#5fae7c" ${edge}/><path d="M16 88Q36 50 66 32" stroke="#2f6f4c" stroke-width="4" fill="none" stroke-linecap="round"/>`),
+    candle: w(0, `<path d="M50 8Q64 24 50 36Q36 24 50 8" fill="#f1b53a"/><rect x="34" y="40" width="32" height="48" rx="6" fill="#f6b9c8" ${edge}/><path d="M50 40V33" stroke="#5b2a37" stroke-width="3"/><path d="M34 52Q42 60 50 52T66 52" stroke="#fff" stroke-width="3" fill="none"/>`),
+    sparkles: w(0, `<path d="M42 14l8 24 24 8-24 8-8 24-8-24-24-8 24-8zM78 62l4 11 11 4-11 4-4 11-4-11-11-4 11-4zM78 10l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#e4527f"/>`),
+    tick: w(0, `<circle cx="50" cy="50" r="36" fill="#35a578" ${edge}/><path d="M33 51l12 12 23-25" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`),
+    yay: tag('yay!', '#e4527f', '#fff'), proud: tag('so proud', '#fbe08f', '#5a3a08'), calm: tag('stay calm', '#cdeedd', '#1d4f39'), love: tag('with love', '#a8193d', '#fff'),
+    'tape stripes': strip('#f3a9bb', 0, x => `<path d="M${x} 4l-8 30h5l8-30z" fill="#e4869f"/>`),
+    'tape dots': strip('#f8dfa0', 0, x => `<circle cx="${x}" cy="19" r="4" fill="#fff"/>`),
+    'tape checks': strip('#b9e2cf', 0, x => `<path d="M${x} 4v30" stroke="#8fcdb0" stroke-width="5"/>`)
+  };
+})();

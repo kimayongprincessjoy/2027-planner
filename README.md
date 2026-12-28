@@ -12,11 +12,13 @@ An interactive planner for 2027 that runs in the browser.
 
 ## Open it
 
-Download the files, keep them in one folder and open `index.html`. There is nothing to install or build.
+Download the files, keep them in one folder and open `index.html`, or put them online with GitHub Pages. There is nothing to install or build.
 
-## Where entries are kept
+## Accounts
 
-Opened from these files, the planner keeps entries and photos in that one browser. They are not uploaded to this repository and do not sync with the Claude version, which saves to your Claude account.
+The planner opens on a log in and sign up page. Accounts work once the owner has followed [SETUP.md](SETUP.md). Each account opens only its own entries and photos, on any device. Until then, or by choice, the planner can be used on one device only, and entries stay in that browser.
+
+The Claude version is separate and uses the Claude sign-in.
 
 ## Files
 
@@ -25,3 +27,7 @@ Opened from these files, the planner keeps entries and photos in that one browse
 - `art.js`: the artwork and stickers, all drawn in code
 - `app.js`: pages, saving and buttons
 - `icon.svg`, `icon.png`: the planner icon
+- `account.js`: log in, sign up, password reset and saving to an account
+- `config.js`: the two public values that connect the planner to its database
+- `setup.sql`: the database tables and the rules that keep each account private
+- `supabase.js`: the Supabase library, version 2.121.0 (MIT License)

@@ -16,7 +16,7 @@ Download the files, keep them in one folder and open `index.html`, or put them o
 
 ## Accounts
 
-The planner opens on a log in and sign up page. Accounts work once the owner has followed [SETUP.md](SETUP.md). Each account opens only its own entries and photos, on any device. Until then, or by choice, the planner can be used on one device only, and entries stay in that browser.
+The planner opens on a log in and sign up page. Accounts work once the owner has followed [SETUP.md](SETUP.md). Each account opens only its own entries and photos, on any device. Until then, the planner opens without an account and entries stay in that browser. They can be added to an account after logging in.
 
 The Claude version is separate and uses the Claude sign-in.
 

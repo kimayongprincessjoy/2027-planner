@@ -110,22 +110,21 @@ function follow(base, slow) {
 }
 
 /* ---------- the web version: accounts, or this browser only ---------- */
-const MODE = LS + '-mode', kept = k => { try { return localStorage.getItem(k); } catch { return null; } }, keep = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+const kept = k => { try { return localStorage.getItem(k); } catch { return null; } }, keep = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
 const script = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.head.append(e); });
 async function web() {
   try {
-    await script('config.js'); if (window.PLANNER?.apiKey && window.PLANNER?.projectId) await script('firebase.js'); await script('account.js');
-    S.acc = PlannerAccount({ h, ic,
-      choseLocal() { keep(MODE, 'local'); local(''); },
-      done(me) { keep(MODE, null); S.ready = false; S.docs = {}; dirty.clear(); shown = ''; $('#view').innerHTML = '<p class="boot">Opening your planner…</p>'; S.me = me; S.files = me.files; note(''); top(); follow(me.base, setTimeout(() => note('Your entries are taking a while to load. Editing turns on once they arrive.'), 8000)); } });
-  } catch { return local(''); }
-  S.acc.start(kept(MODE) === 'local');
+    await script('config.js'); if (window.PLANNER?.apiKey && window.PLANNER?.projectId) await script('firebase.js').catch(() => {}); await script('account.js');
+    S.acc = PlannerAccount({ h, waiting: saved, choseLocal: () => local(''),
+      done(me) { S.ready = false; S.docs = {}; dirty.clear(); shown = ''; $('#view').innerHTML = '<p class="boot">Opening your planner…</p>'; S.me = me; S.files = me.files; note(''); top(); follow(me.base, setTimeout(() => note('Your entries are taking a while to load. Editing turns on once they arrive.'), 8000)); } });
+  } catch { return local('Logging in couldn’t load, so entries made here stay in this browser for now. Check your internet, then refresh.'); }
+  S.acc.start();
 }
 const photosIn = docs => Object.values(docs).flatMap(d => [d, ...(d.stickers || [])]).map(x => x.photo).filter(Boolean);
+const saved = () => { try { return Object.keys(JSON.parse(kept(LS)) || {}).length; } catch { return 0; } };
 function welcome() {
   if (S.me.name && !S.docs.settings) edit('settings', d => d.name = S.me.name);
-  let n = 0; try { n = Object.keys(JSON.parse(kept(LS)) || {}).length; } catch {}
-  if (n) { $('#banner').hidden = false; $('#banner').innerHTML = `<div class="row sp"><span>This browser has planner entries from before you logged in.</span><span class="row" style="gap:8px"><button type="button" class="b sm p" data-a="takelocal">Add them to my account</button><button type="button" class="b sm" data-a="skiplocal">Leave them</button></span></div>`; }
+  if (saved()) { $('#banner').hidden = false; $('#banner').innerHTML = `<div class="row sp"><span>This browser has planner entries from before you logged in.</span><span class="row" style="gap:8px"><button type="button" class="b sm p" data-a="takelocal">Add them to my account</button><button type="button" class="b sm" data-a="skiplocal">Leave them</button></span></div>`; }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me && S.ready) S.base.refresh(); });
 
@@ -472,7 +471,7 @@ const DL = {
   move2() {
     const [t, n, lost] = outText(), cl = S.base && !S.me;
     return ['Move my entries', `<div class="dl"><div class="lab"><h3>${cl ? 'Copy them to the web version' : 'Copy them out'}</h3><small>${n} ${n === 1 ? 'entry' : 'entries'} in one block of text. Nothing here is removed.${lost ? ` ${lost} photo${lost === 1 ? '' : 's'} won’t come along, so add ${lost === 1 ? 'it' : 'them'} again by hand.` : ''}</small><textarea id="f-out" rows="3" readonly aria-label="Your entries as text">${h(t)}</textarea><div>${btn('copyout', 'Copy my entries', 'p')}</div></div>${cl ? '<small>Then log in to the web version, open Settings, choose Move my entries, and paste.</small>' : `<form data-f="paste"><label for="f-in"><h3>Bring entries in</h3><small>Paste the text you copied from your other planner. What’s already here is kept.</small><textarea id="f-in" name="t" rows="3" required></textarea></label>${foot('Bring them in')}</form>`}</div>`]; },
-  look() { const c = cfg(); const [who, st] = acct(); return ['Account and settings', `<div class="dl"><div class="acct"><span class="face ${bad() ? 'bad' : ''}">${h((c.name || 'Me').trim()[0].toUpperCase())}</span><div><b>${who}</b><br><small>${S.base ? st + (S.me ? '. Log in on any device and your entries will be there.' : '. Open the planner on any device where you’re signed in to Claude and your entries will be there.') : st + '. Entries here don’t appear on your other devices.'}</small></div></div><div class="row" style="gap:8px">${S.me ? btn('logout', 'Log out') : S.acc ? btn('login', 'Log in or sign up', 'p') : ''}${btn('dlg:move2', 'Move my entries')}</div><div class="looks">${Object.entries(LOOKS).map(([k, [n, a, b]]) => `<button type="button" data-a="look:${k}" aria-pressed="${theme() === k}"><i style="background:linear-gradient(120deg,${a} 62%,${b} 62%)"></i>${n}</button>`).join('')}</div><form data-f="settings">${fld('name', 'What should the planner call you?', 'text', c.name, 'maxlength="40" autocomplete="off"')}${pick('currency', 'Currency', Object.entries(CUR).map(([k, n]) => [k, `${n} (${k})`]), c.currency)}${pick('hol', 'Holidays on the calendar', [['PH', 'Philippines'], ['basic', 'New Year and Christmas only'], ['none', 'None']], c.hol)}<small>Changing the currency changes the symbol only. Amounts stay as you typed them.</small>${foot('Save')}</form></div>`]; }
+  look() { const c = cfg(); const [who, st] = acct(); return ['Account and settings', `<div class="dl"><div class="acct"><span class="face ${bad() ? 'bad' : ''}">${h((c.name || 'Me').trim()[0].toUpperCase())}</span><div><b>${who}</b><br><small>${S.base ? st + (S.me ? '. Log in on any device and your entries will be there.' : '. Open the planner on any device where you’re signed in to Claude and your entries will be there.') : st + '. Entries here don’t appear on your other devices.'}</small></div></div><div class="row" style="gap:8px">${S.me ? btn('logout', 'Log out') : S.acc?.on ? btn('login', 'Log in or sign up', 'p') : ''}${btn('dlg:move2', 'Move my entries')}</div><div class="looks">${Object.entries(LOOKS).map(([k, [n, a, b]]) => `<button type="button" data-a="look:${k}" aria-pressed="${theme() === k}"><i style="background:linear-gradient(120deg,${a} 62%,${b} 62%)"></i>${n}</button>`).join('')}</div><form data-f="settings">${fld('name', 'What should the planner call you?', 'text', c.name, 'maxlength="40" autocomplete="off"')}${pick('currency', 'Currency', Object.entries(CUR).map(([k, n]) => [k, `${n} (${k})`]), c.currency)}${pick('hol', 'Holidays on the calendar', [['PH', 'Philippines'], ['basic', 'New Year and Christmas only'], ['none', 'None']], c.hol)}<small>Changing the currency changes the symbol only. Amounts stay as you typed them.</small>${foot('Save')}</form></div>`]; }
 };
 
 /* ---------- what the forms do ---------- */

@@ -114,7 +114,7 @@ const MODE = LS + '-mode', kept = k => { try { return localStorage.getItem(k); }
 const script = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.head.append(e); });
 async function web() {
   try {
-    await script('config.js'); if (window.PLANNER?.url && window.PLANNER?.key) await script('supabase.js'); await script('account.js');
+    await script('config.js'); if (window.PLANNER?.apiKey && window.PLANNER?.projectId) await script('firebase.js'); await script('account.js');
     S.acc = PlannerAccount({ h, ic,
       choseLocal() { keep(MODE, 'local'); local(''); },
       done(me) { keep(MODE, null); S.ready = false; S.docs = {}; dirty.clear(); shown = ''; $('#view').innerHTML = '<p class="boot">Opening your planner…</p>'; S.me = me; S.files = me.files; note(''); top(); follow(me.base, setTimeout(() => note('Your entries are taking a while to load. Editing turns on once they arrive.'), 8000)); } });

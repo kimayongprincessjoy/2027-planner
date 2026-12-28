@@ -1,6 +1,9 @@
-// Turns on accounts. Both values are made to be public: the database rules in setup.sql decide who can read what.
-// Never put a secret key (one that starts with sb_secret_, or is called service_role) in this file.
+// Turns on accounts. Copy these four values from Firebase: Project settings, Your apps, firebaseConfig.
+// They are made to be public: the rules in firestore.rules decide who can read what.
+// Never put a service account key (a file that contains "private_key") in this repository.
 window.PLANNER = {
-  url: '', // Project URL, like https://abcdefgh.supabase.co
-  key: ''  // Publishable key, like sb_publishable_...
+  apiKey: '',
+  authDomain: '',
+  projectId: '',
+  appId: ''
 };

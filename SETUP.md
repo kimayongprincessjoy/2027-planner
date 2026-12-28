@@ -1,31 +1,43 @@
 # Switch on log in and sign up
 
-This takes about 15 minutes and is free. You do it once. Do it on a computer.
+This uses Firebase, which is made by Google. It takes about 10 minutes, is free and needs no card. You do it once, on a computer, in the browser where you are signed in to Google.
 
-## 1. Get your web link
+The web link is already on: https://kimayongprincessjoy.github.io/2027-planner/
 
-1. In this repository on GitHub, open **Settings**, then **Pages** in the left menu.
-2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
-3. Choose the branch **main** and the folder **/ (root)**, then press **Save**.
-4. After a minute or two, refresh. Your link appears at the top: `https://kimayongprincessjoy.github.io/2027-planner/`
+## 1. Make the project
 
-Anyone with the link can open the log in page. Nobody can see your entries without your password.
+1. Open https://console.firebase.google.com and press the button to create a project.
+2. Name it `planner` and press **Continue**. Accept the terms if it asks.
+3. Switch off **Gemini** and **Google Analytics** when it offers them. The planner needs neither.
+4. Press **Create project** and wait until it is ready.
 
-## 2. Make the account database
+If it offers you a paid plan (Blaze), skip it. The free plan is called Spark.
 
-1. Go to https://supabase.com and make a free account. Use the email you want to log in to the planner with.
-2. Press **New project**. Give it any name, let it generate a database password, choose the region nearest you, and create it. Wait until it is ready.
-3. Open **SQL Editor** in the left menu. Open [setup.sql](setup.sql) here, copy everything, paste it there and press **Run**. It should say "Success". Run it only once.
-4. Open **Authentication**, then **URL Configuration**. Put your web link from step 1 in **Site URL** and save. Add the same link under **Redirect URLs**.
+## 2. Turn on log in
 
-## 3. Connect the two
+1. In the left menu, open **Security**, then **Authentication**. Press **Get started** if you see it.
+2. Open **Sign-in method** and choose **Email/Password**.
+3. Switch on the first option only, and press **Save**.
 
-1. In Supabase, press **Connect** at the top. Copy the **Project URL** and the **Publishable key** (it starts with `sb_publishable_`).
-2. In this repository, open `config.js`, press the pencil, paste each value between its quotes, and press **Commit changes**.
+## 3. Make the private storage for entries
 
-Both values are meant to be public. **Never** paste a key that starts with `sb_secret_`, a key called `service_role`, or your database password into any file here.
+1. In the left menu, open **Databases & Storage**, then **Firestore**, and press **Create database**.
+2. If it asks for an edition, choose **Standard**. Leave the database name as it is. Choose the location nearest you.
+3. Choose **Production mode** and press **Create**.
+4. Open the **Rules** tab. Delete everything there, paste everything from [firestore.rules](firestore.rules), and press **Publish**.
 
-Wait a minute, open your web link, press **Sign up**, and open the link in the email you get.
+The rules are what keep each account private, so don't skip number 4.
+
+## 4. Connect the planner
+
+1. Press the gear at the top left, then **Project settings**. Under **Your apps**, press the **</>** button.
+2. Name the app `planner` and press **Register app**. Leave Firebase Hosting unticked.
+3. You will see a block that starts with `const firebaseConfig`. Copy `apiKey`, `authDomain`, `projectId` and `appId`.
+4. In this repository, open `config.js`, press the pencil, paste each value between its quotes, and press **Commit changes**.
+
+These values are meant to be public. GitHub or Google may still email you about a visible API key. That is expected for this one, as long as it is the browser key Firebase made and the rules above are published. **Never** put a service account key (a file that contains `private_key`) in this repository.
+
+Wait a minute, open your web link and press **Sign up**.
 
 ## Bring over your entries from the Claude version
 
@@ -36,7 +48,8 @@ Photos don't come along, so add those again. The two versions stay separate afte
 
 ## Good to know
 
-- **Emails:** the free email service sends only to members of your Supabase team, two an hour. That is enough for you. For other people to sign up, either connect your own email service (Supabase calls it custom SMTP) or turn off **Confirm email** under Authentication.
-- **Only you:** once you have signed up, you can turn off new sign-ups under Authentication.
-- **Long breaks:** a free project pauses after about a week without use. Your entries are kept; press **Resume project** in Supabase to wake it.
-- **Privacy:** each account opens only its own entries. As the owner of the database, you can see everything stored in it from the Supabase dashboard, so tell anyone you invite.
+- **Who can sign up:** anyone with the web link. Once everyone has an account, you can close sign-ups in **Authentication**, **Settings**, **User actions**.
+- **Emails:** signing up sends no email, so check the address is typed correctly. Password reset emails come from Firebase and can land in spam.
+- **Free limits:** 1 GB in total, and 50,000 documents opened a day. The planner groups small entries together so everyday use stays far below that. Photos are made smaller and count towards the 1 GB.
+- **Mainland China:** Google services are usually blocked there, so the web version needs a VPN. The Claude version doesn't use Firebase.
+- **Privacy:** each account opens only its own entries. As the owner of the database, you can see everything stored in it from the Firebase console, so tell anyone you invite.

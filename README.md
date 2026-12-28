@@ -28,6 +28,6 @@ The Claude version is separate and uses the Claude sign-in.
 - `app.js`: pages, saving and buttons
 - `icon.svg`, `icon.png`: the planner icon
 - `account.js`: log in, sign up, password reset and saving to an account
-- `config.js`: the two public values that connect the planner to its database
-- `setup.sql`: the database tables and the rules that keep each account private
-- `supabase.js`: the Supabase library, version 2.121.0 (MIT License)
+- `config.js`: the public values that connect the planner to Firebase
+- `firestore.rules`: the rules that keep each account private
+- `firebase.js`: the parts of the Firebase library the planner uses, version 13.5.1 (Apache License 2.0)

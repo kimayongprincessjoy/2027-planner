@@ -16,3 +16,4 @@ Opened from these files, the planner keeps entries in that one browser. They are
 - `style.css`: layout and the four themes
 - `art.js`: the artwork, all drawn in code
 - `app.js`: pages, saving and buttons
+- `icon.svg`, `icon.png`: the planner icon

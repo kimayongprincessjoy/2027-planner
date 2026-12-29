@@ -130,11 +130,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 
 // Entries copied out as text, and read back in. Anything already here is kept.
 const outText = () => { const d = structuredClone(S.docs); let lost = 0; for (const id in d) { if (d[id].asset || d[id].photo) { delete d[id]; lost++; continue; } if (d[id].stickers) { const n = d[id].stickers.length; d[id].stickers = d[id].stickers.filter(x => !x.asset && !x.photo); lost += n - d[id].stickers.length; } } return [JSON.stringify({ planner: 2027, docs: d }), Object.keys(d).length, lost]; };
-const NUMS = new Set('water sleep energy mood fstart min amt goal saved pages read made move kind x y z r w b dur budget'.split(' '));
+const NUMS = new Set('water sleep energy mood fstart min amt goal saved pages read made move kind x y z r w b dur budget total paid'.split(' '));
 const tidy = v => { if (Array.isArray(v)) return v.map(tidy); if (!v || typeof v !== 'object') return v; const o = {}; for (const [k, x] of Object.entries(v)) { if (/^(__proto__|asset|photo)$/.test(k)) continue; if (NUMS.has(k)) { if (x != null && Number.isFinite(+x)) o[k] = +x; } else o[k] = tidy(x); } return o; };
 const blank = v => v == null || v === '' || v === 0 || (typeof v === 'object' && !Object.keys(v).length);
 async function bringIn(docs) {
-  const good = Object.entries(docs || {}).filter(([id, d]) => /^(settings|day-\d{4}-\d\d-\d\d|month-\d{4}-\d\d|(task|book|jar|goal|vis|page)-[\w-]{1,60})$/.test(id) && d && typeof d === 'object' && !Array.isArray(d)).map(([id, d]) => [id, tidy(d)]);
+  const good = Object.entries(docs || {}).filter(([id, d]) => /^(settings|day-\d{4}-\d\d-\d\d|month-\d{4}-\d\d|(task|book|jar|debt|goal|vis|page)-[\w-]{1,60})$/.test(id) && d && typeof d === 'object' && !Array.isArray(d)).map(([id, d]) => [id, tidy(d)]);
   if (S.me) for (const [, d] of good) for (const x of [d, ...(Array.isArray(d.stickers) ? d.stickers : [])]) if (pic(x)) { Object.assign(x, await S.files.put(await (await fetch(x.src)).blob())); delete x.src; }
   const old = {}; let n = 0;
   for (const [id, d] of good) { const now = S.docs[id], next = { ...d }; if (now) for (const k in now) if (!blank(now[k]) || !(k in next)) next[k] = now[k]; if (JSON.stringify(next) === JSON.stringify(now)) continue; old[id] = now; S.docs[id] = next; queue(id); n++; }
@@ -147,11 +147,14 @@ const PAGES = { home: 'Today', plan: 'Planner', year: '2027', pixels: 'Year in p
 const NAV = { home: 'sun', plan: 'cal', year: 'year', pixels: 'pixels', habits: 'repeat', journal: 'journal', goals: 'target', garden: 'leaf', budget: 'wallet', body: 'run', wellbeing: 'heart', reading: 'book' };
 const DOCK = ['home', 'plan', 'habits', 'journal']; // the phone's bottom bar; the rest open from More
 // On a phone each page shows one of these panels at a time, so no page is a long scroll.
-const TABS = { home: ['Plan', 'Habits', 'Mood', 'Month'], plan: ['Schedule', 'To-dos'], year: ['January to June', 'July to December'], habits: ['This week', 'Last 5 weeks'], journal: ['Write', 'Pages'], goals: ['Goals', 'Vision board'], garden: ['Flowers', 'Growth'], budget: ['Overview', 'Spending', 'Jars', 'Entries'], body: ['Week', 'Target', 'Log'], wellbeing: ['Water & sleep', 'Check-in', 'Food', 'Self care'] };
+const TABS = { home: ['Plan', 'Habits', 'Mood', 'Month'], plan: ['Schedule', 'To-dos'], year: ['January to June', 'July to December'], habits: ['This week', 'Last 5 weeks'], journal: ['Write', 'Pages'], goals: ['Goals', 'Vision board'], garden: ['Flowers', 'Growth'], budget: ['Overview', 'Spending', 'Jars', 'Debts', 'Entries'], body: ['Week', 'Target', 'Log'], wellbeing: ['Water & sleep', 'Check-in', 'Food', 'Self care'] };
 const U = { view: PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'home', sel: today(), mon: today().slice(0, 7), tab: Object.fromEntries(Object.entries(TABS).map(([k, t]) => [k, t[0]])), weeks: 12, dlg: null, now: today(), pv: 'week', year: Math.max(2027, new Date().getFullYear()), px: 'prod', aff: 0, page: '', tool: 'type', ink: '#a8193d', stk: '' };
 const tasks = () => all('task-').sort((a, b) => (a.time || '99').localeCompare(b.time || '99') || a.made - b.made);
 const books = () => all('book-').sort((a, b) => a.made - b.made);
 const jars = () => all('jar-').sort((a, b) => a.made - b.made);
+// What is left of a debt: the total, less anything paid before it was added here, less each payment.
+const owed = d => Math.max(0, cents(num(d.total) - num(d.paid) - sum(d.pays || [], p => num(p.amt))));
+const debts = () => all('debt-').sort((a, b) => !owed(a) - !owed(b) || (a.due || '9').localeCompare(b.due || '9') || a.made - b.made);
 const doneOn = k => { const d = day(k).habits || {}; return cfg().habits.filter(x => d[x.id]).length; };
 function xp() {
   const t = tasks().filter(x => x.done).length * 10, b = sum(books(), x => Math.floor(num(x.read) / 2)), hb = sum(all('day-'), d => Object.values(d.habits || {}).filter(Boolean).length) * 10, total = t + b + hb;
@@ -293,6 +296,13 @@ const glassCard = () => { const c = cfg(), w = num(day(U.sel).water); return `<s
 const sleepCard = () => { const c = cfg(), s = day(U.sel).sleep, v = num(s); return `<section class="card c3${hid('Water & sleep')}"><div class="row sp"><h2>Sleep</h2>${ib('dlg:goal:sleep', 'tune', 'Sleep goal', 'q')}</div><div style="flex:1;display:grid;place-items:center"><div class="dial" id="dial">${dialArt(v, c.sleep)}<div class="val"><span class="big">${s == null ? '–' : v + ' h'}</span></div><div class="grip" style="left:${dialPt(v)[0] / 2}%;top:${dialPt(v)[1] / 1.12}%"></div></div></div><p class="ctr s">${s == null ? `Goal ${c.sleep} h. Drag the moon to log it.` : v >= c.sleep ? `Goal of ${c.sleep} h reached` : `Goal ${c.sleep} h, ${c.sleep - v} h to go`}</p><input type="range" id="sleep" min="0" max="12" step="0.5" value="${v}" style="--p:${v / .12}%" data-i="sleep" aria-label="Hours slept"></section>`; };
 
 const phone = () => matchMedia('(max-width:620px)').matches;
+function debtCard() {
+  const l = debts(), mine = l.filter(d => d.dir !== 'lent' && owed(d)), lent = l.filter(d => d.dir === 'lent' && owed(d)), L = 2 * Math.PI * 41;
+  const line = [mine.length ? money(cents(sum(mine, owed))) + ' left to pay' : l.some(d => d.dir !== 'lent') ? 'All your debts are paid' : '', lent.length ? money(cents(sum(lent, owed))) + ' owed to you' : ''].filter(Boolean).join(' · ');
+  return `<section class="card${hid('Debts')}"><div class="row sp"><div><h2>Debts</h2><small>${line || 'Keep track of what is left and every payment'}</small></div>${btn('dlg:debt:', ic('plus') + 'New debt', 'p')}</div>${l.length ? `<div class="jars">${l.map(d => {
+    const left = owed(d), them = d.dir === 'lent', p = left ? Math.min(99, pct(d.total - left, d.total)) : 100, late = left && d.due && d.due < U.now, n = (d.pays || []).length;
+    return `<article class="jar debt" data-k="${h(d.id)}"><svg viewBox="0 0 100 100" role="img" aria-label="${p}% paid"><circle cx="50" cy="50" r="41" fill="none" stroke="var(--card)" stroke-width="11"/>${p ? `<circle cx="50" cy="50" r="41" fill="none" stroke="var(--${left ? 'pri' : 'teal'})" stroke-width="11" stroke-linecap="round" stroke-dasharray="${p / 100 * L} ${L}" transform="rotate(-90 50 50)"/>` : ''}<text x="50" y="52" text-anchor="middle" font-size="21" font-weight="600" fill="var(--ink)">${p}%</text><text x="50" y="66" text-anchor="middle" font-size="11" fill="var(--mut)">paid</text></svg><div style="display:grid;gap:8px"><div class="row sp" style="flex-wrap:nowrap"><h3 style="overflow-wrap:anywhere">${h(d.name)}</h3>${ib('dlg:debt:' + h(d.id), 'edit', 'Edit debt', 'q')}</div><p><span class="big" style="font-size:26px">${money(left)}</span> <small>left of ${money(num(d.total))}</small></p><p class="s">${them ? 'Owed to you' : 'You owe this'}${!left ? '. Paid off' : d.due ? `. <b class="${late ? 'od' : ''}">${late ? 'Was due' : 'Due'} ${say(d.due, { month: 'short', day: 'numeric', year: 'numeric' })}</b>` : ''}</p><div class="row" style="gap:8px">${btn('dlg:debtlog:' + h(d.id), `History${n ? ` (${n})` : ''}`)}${left ? btn('dlg:debtpay:' + h(d.id), ic('plus') + 'Payment', 'p') : ''}</div></div></article>`; }).join('')}</div><small>This is your own record. It doesn’t send money or add interest, so change the total if your balance grows.</small>` : ''}</section>`;
+}
 const hid = n => U.tab[U.view] === n ? '' : ' off';
 const tabs = () => `<div class="ptabs" role="group" aria-label="Sections">${TABS[U.view].map(n => `<button type="button" data-a="tab:${n}" aria-pressed="${U.tab[U.view] === n}">${n.replace('&', '&amp;')}</button>`).join('')}</div>`;
 
@@ -400,6 +410,7 @@ ${tl === 'pencil' || tl === 'marker' ? `<div class="row jt"><div class="sw dots"
 ${tabs()}<div class="grid"><section class="card c7 money${hid('Overview')}"><div class="row sp"><span>${b.none ? 'Spent so far' : left < 0 ? 'Over budget by' : 'Left to spend'}</span>${btn('dlg:budget', ic('tune') + 'Set budget')}</div><p class="num">${money(b.none ? out : Math.abs(left))}</p><div>${bar(b.none ? 0 : pct(out, b.v))}<p class="row sp s" style="margin-top:7px;color:var(--ink)"><span>${b.none ? 'Set a budget to see what is left' : money(out) + ' spent'}</span><span>${b.none ? '' : `${money(b.v)} budget${b.from ? `, kept from ${say(b.from, { month: 'long' })}` : ''}`}</span></p></div><div class="two"><div><small>Income</small><b>${money(inc)}</b></div><div><small>Net balance</small><b>${money(cents(inc - out))}</b></div></div></section>
 <section class="card c5${hid('Spending')}"><h2>Where it went</h2><div class="donut" style="flex:1"><svg viewBox="0 0 110 110" role="img" aria-label="Spending by category"><circle cx="55" cy="55" r="42" fill="none" stroke="var(--bg2)" stroke-width="14"/><g transform="rotate(-90 55 55)">${cat.map(x => { const l = x.v / out * L, g = cat.length > 1 ? 1.3 : 0, s = `<circle class="sl" data-k="${x.n}" cx="55" cy="55" r="42" fill="none" stroke="${x.c}" stroke-width="14" stroke-dasharray="${Math.max(.6, l - g)} ${L}" stroke-dashoffset="${-off}" data-tip="${x.n}: ${h(money(x.v))}, ${Math.round(x.v / out * 100)}%"/>`; off += l; return s; }).join('')}</g><text x="55" y="50" text-anchor="middle" font-size="7.5" fill="var(--mut)">Spending</text><text x="55" y="63" text-anchor="middle" font-size="${money(out).length > 10 ? 8 : 11}" font-weight="600" fill="var(--ink)">${h(money(out))}</text></svg><ul class="leg">${cat.slice().sort((a, b) => b.v - a.v).map(x => `<li><i style="background:${x.c}"></i><span>${x.n}</span><b>${money(x.v)}</b></li>`).join('') || '<li class="empty" style="display:block">Add an expense and its share appears here.</li>'}</ul></div></section>
 <section class="card${hid('Jars')}"><div class="row sp"><div><h2>Savings jars</h2><small>${J.length ? money(sum(J, j => num(j.saved))) + ' saved across your goals' : 'Give each goal a jar and watch it fill'}</small></div>${btn('dlg:jar:', ic('plus') + 'New jar', 'p')}</div>${J.length ? `<div class="jars">${J.map(j => { const p = pct(j.saved, j.goal), to = cents(j.goal - j.saved); return `<article class="jar" data-k="${h(j.id)}">${jarArt(j.saved / j.goal)}<div style="display:grid;gap:8px"><div class="row sp" style="flex-wrap:nowrap"><h3 style="overflow-wrap:anywhere">${h(j.name)}</h3>${ib('dlg:jar:' + h(j.id), 'edit', 'Edit jar', 'q')}</div><p><span class="big" style="font-size:26px">${money(num(j.saved))}</span> <small>of ${money(num(j.goal))}</small></p>${bar(p)}<p class="row sp s"><span>${to > 0 ? money(to) + ' to go' : 'Goal reached'}</span><b style="color:var(--ink)">${p}%</b></p><div class="row" style="gap:8px">${btn('dlg:jarmove:' + h(j.id) + ':out', 'Withdraw', '', num(j.saved) > 0 ? '' : 'disabled')}${btn('dlg:jarmove:' + h(j.id) + ':in', ic('plus') + 'Deposit', 'p')}</div></div></article>`; }).join('')}</div><small>Jars are your own record. Moving money in or out here doesn’t change your income, expenses or bank account.</small>` : ''}</section>
+${debtCard()}
 <section class="card${hid('Entries')}"><h2>Entries</h2><ul class="list">${tx.slice().sort((a, b) => b.date.localeCompare(a.date) || b.made - a.made).map(t => `<li data-k="${h(t.id)}"><span class="dot" style="background:${t.type === 'in' ? 'var(--ink)' : cats().find(c => c[0] === t.cat)?.[1] || '#e8709a'}"></span><div><b>${h(t.note || (t.type === 'in' ? 'Income' : t.cat))}</b><br><small>${short(t.date)}, ${t.type === 'in' ? 'income' : h(t.cat)}</small></div><b>${t.type === 'in' ? '+' : '−'}${money(t.amt)}</b>${ib(`dlg:tx:${t.type}:${h(t.id)}`, 'edit', 'Edit entry', 'q')}</li>`).join('') || `<li class="empty" style="display:block">No entries in ${say(m, { month: 'long' })} yet. Add income or an expense to begin.</li>`}</ul></section></div>`;
   },
 
@@ -445,6 +456,9 @@ const DL = {
   budget() { const b = budgetOf(U.mon); return [`Budget for ${say(U.mon, { month: 'long', year: 'numeric' })}`, `<form data-f="budget">${fld('v', `Amount to spend (${cfg().currency})`, 'number', b.none ? '' : b.v, amt)}<small>Later months keep this amount until you set a new one.</small>${foot('Save budget')}</form>`]; },
   tx(type, id) { const t = (month(U.mon).tx || []).find(x => x.id === id) || { date: U.mon === U.now.slice(0, 7) ? U.now : U.mon + '-01', cat: 'Food' }; return [(id ? 'Edit ' : 'Add ') + (type === 'in' ? 'income' : 'expense'), `<form data-f="tx" data-id="${h(id || '')}" data-type="${type}">${fld('amt', `Amount (${cfg().currency})`, 'number', t.amt, amt)}${type === 'out' ? pick('cat', 'Category', cats().map(c => [c[0], c[0]]), t.cat) : ''}<div class="f2">${fld('date', 'Date', 'date', t.date, 'required')}${fld('note', 'Note (optional)', 'text', t.note, 'maxlength="80" autocomplete="off"')}</div>${foot('Save', id && 'deltx:' + h(id))}</form>`]; },
   jar(id) { const j = id ? get(id) : {}; return [id ? 'Edit jar' : 'New savings jar', `<form data-f="jar" data-id="${h(id || '')}">${fld('name', 'What are you saving for?', 'text', j.name, 'required maxlength="50" autocomplete="off"')}<div class="f2">${fld('goal', `Goal (${cfg().currency})`, 'number', j.goal, amt)}${id ? '' : fld('saved', 'Already saved', 'number', 0, 'min="0" step="0.01" inputmode="decimal" max="999999999"')}</div>${foot(id ? 'Save jar' : 'Add jar', id && 'del:' + h(id) + ':jar')}</form>`]; },
+  debt(id) { const d = id ? get(id) : {}; return [id ? 'Edit debt' : 'New debt', `<form data-f="debt" data-id="${h(id || '')}">${pick('dir', 'Who owes the money?', [['owe', 'I owe it'], ['lent', 'Someone owes me']], d.dir || 'owe')}${fld('name', 'Name, like a person, card or loan', 'text', d.name, 'required maxlength="50" autocomplete="off"')}<div class="f2">${fld('total', `Total (${cfg().currency})`, 'number', d.total, amt)}${fld('paid', id ? 'Paid earlier' : 'Already paid', 'number', num(d.paid), 'min="0" step="0.01" inputmode="decimal" max="999999999"')}</div>${fld('due', 'Due date (optional)', 'date', d.due || '')}${foot(id ? 'Save debt' : 'Add debt', id && 'del:' + h(id) + ':debt')}</form>`]; },
+  debtpay(id) { const d = get(id), me = d.dir !== 'lent'; return [`${me ? 'Pay' : 'Payment from'} ${h(d.name)}`, `<form data-f="debtpay" data-id="${h(id)}"><div class="f2">${fld('amt', `Amount (${cfg().currency})`, 'number', '', amt)}${fld('date', 'Date', 'date', U.now, 'required')}</div><small>${money(owed(d))} left now</small><label class="ck"><input type="checkbox" name="log" id="f-log" checked><span>Also add this to my ${me ? 'expenses' : 'income'}</span></label>${foot('Record payment')}</form>`]; },
+  debtlog(id) { const d = get(id), l = (d.pays || []).slice().sort((a, b) => b.date.localeCompare(a.date) || b.made - a.made); return [`Payments: ${h(d.name)}`, `<div class="dl"><ul class="list">${l.map(p => `<li><span class="dot" style="background:var(--teal)"></span><div><b>${money(num(p.amt))}</b><br><small>${say(p.date, { month: 'long', day: 'numeric', year: 'numeric' })}${p.log ? `, in your ${d.dir === 'lent' ? 'income' : 'expenses'}` : ''}</small></div>${ib(`delpay:${h(id)}:${h(p.id)}`, 'trash', 'Delete payment of ' + money(num(p.amt)), 'q')}</li>`).join('') || '<li class="empty" style="display:block">No payments recorded yet.</li>'}</ul>${num(d.paid) ? `<small>${money(num(d.paid))} was already paid before you added this debt.</small>` : ''}</div>`]; },
   jarmove(id, dir) { const j = get(id); return [`${dir === 'in' ? 'Deposit to' : 'Withdraw from'} ${h(j.name)}`, `<form data-f="jarmove" data-id="${h(id)}" data-type="${dir}">${fld('v', `Amount (${cfg().currency})`, 'number', '', amt)}<small>${money(num(j.saved))} in this jar now</small>${foot(dir === 'in' ? 'Deposit' : 'Withdraw')}</form>`]; },
   move(k, id) { const m = moves(k || '').find(x => x.id === id) || { act: 'Walk', min: 20 }; return [id ? 'Edit session' : 'Log movement', `<form data-f="move" data-id="${h(id || '')}" data-day="${h(k || '')}"><div class="f2"><label for="f-act">Activity<input id="f-act" name="act" list="acts" value="${h(m.act)}" required maxlength="30" autocomplete="off"><datalist id="acts">${ACTS.map(a => `<option value="${a}"></option>`).join('')}</datalist></label>${fld('min', 'Minutes', 'number', m.min, 'required min="1" max="1440" step="1"')}</div>${fld('date', 'Day', 'date', k || dayMax(), `required max="${U.now}"`)}${fld('note', 'Note (optional)', 'text', m.note, 'maxlength="120" autocomplete="off"')}${foot(id ? 'Save session' : 'Log it', id && `delmove:${h(k)}:${h(id)}`)}</form>`]; },
   meal(s) { const q = day(U.sel).meals?.[s]; return [q ? 'Edit ' + SLOTS[s][0].toLowerCase() : 'Log a meal', `<form data-f="meal" data-id="${s}">${q ? '' : pick('slot', 'Meal', Object.entries(SLOTS).map(([v, [t]]) => [v, t]), s)}${fld('name', 'What did you have?', 'text', q?.name, 'required maxlength="80" autocomplete="off"')}<div class="f2">${fld('time', 'Time', 'time', q?.time || SLOTS[s][1], 'required')}${fld('note', 'How it felt (optional)', 'text', q?.note, 'maxlength="120" autocomplete="off"')}</div>${foot('Save meal', q && 'delmeal:' + s)}</form>`]; },
@@ -501,6 +515,20 @@ const F = {
     const ok = edit('month-' + m, d => d.tx = [...(d.tx || []).filter(x => x.id !== t.id), t]); if (ok && m !== U.mon) { U.mon = m; toast(`Saved in ${say(m, { month: 'long', year: 'numeric' })}`); } return ok;
   },
   jar(v, f) { return edit(f.dataset.id || 'jar-' + uid(), d => { d.name = v.name.trim(); d.goal = cents(+v.goal); d.saved ??= cents(num(v.saved)); d.made ??= Date.now(); }); },
+  debt(v, f) {
+    const id = f.dataset.id || 'debt-' + uid(), total = cents(+v.total), paid = cents(num(v.paid)), done = cents(paid + sum(get(id).pays || [], p => num(p.amt)));
+    if (done > total) return `${money(done)} is already paid, which is more than the total. Check both amounts.`;
+    return edit(id, d => { d.name = v.name.trim(); d.dir = v.dir; d.total = total; d.paid = paid; d.due = v.due || ''; d.pays ??= []; d.made ??= Date.now(); });
+  },
+  debtpay(v, f) {
+    const { id } = f.dataset, d = get(id), a = cents(+v.amt), left = owed(d), p = { id: uid(), amt: a, date: v.date, made: Date.now() }, lent = d.dir === 'lent';
+    if (a > left) return `Only ${money(left)} is left. Enter that amount or less.`;
+    if (v.log) p.log = true;
+    const ok = edit(id, x => { (x.pays ??= []).push(p); });
+    if (ok && v.log) edit('month-' + v.date.slice(0, 7), m => { (m.tx ??= []).push({ id: p.id, type: lent ? 'in' : 'out', amt: a, ...(lent ? {} : { cat: 'Other' }), note: `${lent ? 'From' : 'Paid'} ${d.name}`, date: v.date, made: p.made }); });
+    if (ok && a === left) toast(lent ? `${d.name} has paid you back in full.` : `${d.name} is paid off. You did it.`);
+    return ok;
+  },
   jarmove(v, f) { const { id, type } = f.dataset, a = cents(+v.v), j = get(id); if (type === 'out' && a > j.saved) return `This jar holds ${money(j.saved)}. Enter that amount or less.`; const ok = edit(id, d => d.saved = cents(num(d.saved) + (type === 'in' ? a : -a))); if (ok && type === 'in' && j.saved < j.goal && get(id).saved >= j.goal) toast(`${j.name} is full. You did it.`); return ok; },
   move(v, f) { const { id, day: k } = f.dataset; if (v.date > U.now) return 'Pick today or an earlier day.'; const m = { id: id || uid(), act: v.act.trim(), min: Math.round(+v.min), note: v.note.trim() }; if (id && k !== v.date && !edit('day-' + k, d => d.moves = d.moves.filter(x => x.id !== id))) return false; const ok = edit('day-' + v.date, d => { const l = d.moves || (d.moves = []), i = l.findIndex(x => x.id === m.id); i < 0 ? l.push(m) : l[i] = m; }); if (ok && U.view === 'body') U.sel = v.date; return ok; },
   meal(v, f) { const s = v.slot || f.dataset.id; if (v.slot && day(U.sel).meals?.[s]) return `${SLOTS[s][0]} is already logged for this day. Open its card to change it.`; return edit('day-' + U.sel, d => (d.meals ??= {})[s] = { name: v.name.trim(), time: v.time, note: v.note.trim() }); },
@@ -512,7 +540,7 @@ const F = {
   settings(v) { return setCfg(s => { s.name = v.name.trim(); s.currency = v.currency; s.hol = v.hol; }); }
 };
 const clampRead = (d, n) => Math.max(0, d.pages ? Math.min(d.pages, n) : n);
-const nice = { task: 'Task deleted', jar: 'Jar deleted', book: 'Book removed', goal: 'Goal deleted', vis: 'Taken off the board' };
+const nice = { task: 'Task deleted', jar: 'Jar deleted', debt: 'Debt deleted', book: 'Book removed', goal: 'Goal deleted', vis: 'Taken off the board' };
 
 /* ---------- what the buttons do ---------- */
 const A = {
@@ -568,6 +596,10 @@ const A = {
   del(id, what) { U.dlg = null; dropPhoto(get(id).asset || get(id).photo); undoable(nice[what], () => edit(id, null)); },
   delhabit(id) { U.dlg = null; undoable('Habit removed. Its past XP stays.', () => setCfg(s => s.habits = s.habits.filter(x => x.id !== id))); },
   deltx(id) { U.dlg = null; undoable('Entry deleted', () => edit('month-' + U.mon, d => d.tx = d.tx.filter(x => x.id !== id))); },
+  delpay(id, pid) {
+    const p = (get(id).pays || []).find(x => x.id === pid), m = p && 'month-' + p.date.slice(0, 7); if (!p) return;
+    undoable(p.log ? 'Payment deleted, here and in your entries' : 'Payment deleted', () => { edit(id, d => d.pays = d.pays.filter(x => x.id !== pid)); if (p.log && get(m).tx?.some(x => x.id === pid)) edit(m, d => d.tx = d.tx.filter(x => x.id !== pid)); });
+  },
   delmove(k, id) { U.dlg = null; undoable('Session deleted', () => edit('day-' + k, d => d.moves = d.moves.filter(x => x.id !== id))); },
   delmeal(s) { U.dlg = null; undoable('Meal removed', () => edit('day-' + U.sel, d => delete d.meals[s])); },
   retry() { [...dirty].forEach(id => { tries[id] = 0; }); if (S.base) { status('Saving…'); flushAll(); } else if (dirty.size) queue([...dirty][0]); }
@@ -618,7 +650,7 @@ function render() {
   const v = $('#view');
   if (shown !== U.view) { v.innerHTML = V[U.view](); if (shown) scrollTo(0, 0); shown = U.view; } else paint(v, V[U.view]());
   const box = $('#dlg'); let d = U.dlg;
-  if (d && /^(read|book|jar|jarmove|task|goalx|words)$/.test(d[0]) && d[1] && !S.docs[d[1]]) d = U.dlg = null;
+  if (d && /^(read|book|jar|jarmove|debt|debtpay|debtlog|task|goalx|words)$/.test(d[0]) && d[1] && !S.docs[d[1]]) d = U.dlg = null;
   if (d) {
     const [t, html, cls = ''] = DL[d[0]](...d.slice(1)), key = d.join(':'), full = `<div class="dh"><h2 id="dlgT">${t}</h2>${ib('close', 'x', 'Close', 'q')}</div>${html}`;
     box.className = cls; if (box.dataset.key !== key) { $('#sheet').innerHTML = full; box.dataset.key = key; box.scrollTop = 0; } else paint($('#sheet'), full);
@@ -710,11 +742,11 @@ setInterval(() => { if (S.ready && !U.dlg && U.sel === U.now && (U.view === 'hom
 
 /* ---------- start, and carry on where the page left off after an update ---------- */
 let back = null;
-const vals = () => [...document.querySelectorAll('#dlg input,#dlg textarea,#dlg select,form.add input,.addh input,.addg input,.adds input')].filter(e => e.id).map(e => [e.id, e.type === 'radio' ? e.checked : e.value]);
+const vals = () => [...document.querySelectorAll('#dlg input,#dlg textarea,#dlg select,form.add input,.addh input,.addg input,.adds input')].filter(e => e.id).map(e => [e.id, /radio|checkbox/.test(e.type) ? e.checked : e.value]);
 function opened() {
   if (back) { Object.assign(U, back.U); U.tab = Object.fromEntries(Object.entries(TABS).map(([k, t]) => [k, t.includes(back.U.tab?.[k]) ? back.U.tab[k] : t[0]])); if (!PAGES[U.view]) U.view = 'home'; if (U.dlg && !DL[U.dlg[0]]) U.dlg = null; if (U.sel === U.now) U.sel = today(); U.now = today(); }
   render();
-  back?.vals?.forEach(([id, v]) => { const e = document.getElementById(id); if (e) e.type === 'radio' ? e.checked = v : e.value = v; }); back = null;
+  back?.vals?.forEach(([id, v]) => { const e = document.getElementById(id); if (e) /radio|checkbox/.test(e.type) ? e.checked = v : e.value = v; }); back = null;
 }
 window.claude?.hot?.snapshot?.(() => ({ U: { ...U }, vals: vals() }));
 const start = d => { if (d?.U) back = d; top(); connect(); };

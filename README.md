@@ -8,7 +8,7 @@ An interactive digital planner for 2027 that runs in the browser.
 - **Habits:** weekly grid, streaks and rest days
 - **Journal:** typing, pencil, marker, photos and stickers
 - **Goals & vision:** goals with steps by month, and a vision board
-- **My life:** flower garden, budget with savings jars, movement, wellbeing and reading
+- **My life:** flower garden, budget with savings jars and debts, movement, wellbeing and reading
 
 ## Open it
 
